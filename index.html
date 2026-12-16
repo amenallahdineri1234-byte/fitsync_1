@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="FitSync AI personal fitness tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<title>FitSync AI</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--card:#1c293b;--soft:#26364c;--mint:#55d6be;--muted:#aab7c8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f1f5f9;font:16px Arial,sans-serif;padding:18px;max-width:720px;margin:auto}
+header{text-align:center;padding:20px 0}h1{color:var(--mint);font-size:30px;margin:0}header p,.muted,small{color:var(--muted)}
+.card{background:var(--card);border-radius:16px;padding:18px;margin:14px 0}h2{font-size:19px;color:var(--mint);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:var(--soft);padding:14px;border-radius:12px}.stat span{font-size:13px;color:var(--muted)}.stat strong{display:block;font-size:23px;margin-top:8px;overflow-wrap:anywhere}
+label{display:block;font-size:13px;color:#cbd5e1;margin:12px 0 6px}input,select{width:100%;padding:12px;border:0;border-radius:9px;background:#edf2f7;color:#111827;font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:var(--mint);color:#10202b;font-size:16px;font-weight:bold;margin-top:12px;cursor:pointer}button.alt{background:#34445a;color:white}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}#report{white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}.note{font-size:12px;color:var(--muted);line-height:1.5}footer{text-align:center;color:#8190a5;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>FitSync AI 💪</h1><p>Your personal fitness companion</p><small id="today"></small></header>
+<section class="card"><h2>Today's activity</h2><div class="grid">
+<div class="stat"><span>👣 Steps</span><strong id="vSteps">0</strong></div><div class="stat"><span>❤️ Heart rate</span><strong id="vHeart">—</strong></div>
+<div class="stat"><span>😴 Sleep</span><strong id="vSleep">—</strong></div><div class="stat"><span>🔥 Calories</span><strong id="vCalories">—</strong></div>
+<div class="stat"><span>🚴 Distance</span><strong id="vDistance">—</strong></div><div class="stat"><span>🏋️ Workout</span><strong id="vWorkout">—</strong></div></div></section>
+<section class="card"><h2>Record today's data</h2>
+<label>Steps</label><input id="steps" type="number" min="0" placeholder="e.g. 8500">
+<label>Average heart rate (bpm)</label><input id="heart" type="number" min="0" placeholder="e.g. 75">
+<label>Sleep (hours)</label><input id="sleep" type="number" min="0" max="24" step=".1" placeholder="e.g. 8">
+<label>Calories burned (kcal)</label><input id="calories" type="number" min="0" placeholder="e.g. 450">
+<label>Distance (km)</label><input id="distance" type="number" min="0" step=".1" placeholder="e.g. 5.2">
+<label>Workout</label><input id="workout" placeholder="e.g. cycling, gym, walking">
+<label>Workout duration (minutes)</label><input id="duration" type="number" min="0" placeholder="e.g. 45">
+<button onclick="saveData()">Save today's data</button><p id="saveMessage" class="note" aria-live="polite"></p>
+<p class="note">Enter the values shown in FitCloudPro. This version does not connect to your watch automatically.</p></section>
+<section class="card"><h2>Coach's targets 🎯</h2>
+<label>Daily steps target</label><input id="targetSteps" type="number" min="0" placeholder="e.g. 10000">
+<label>Sleep target (hours)</label><input id="targetSleep" type="number" min="0" max="24" step=".1" placeholder="e.g. 8">
+<label>Workout target (minutes)</label><input id="targetDuration" type="number" min="0" placeholder="e.g. 45">
+<button onclick="saveTargets()">Save targets</button></section>
+<section class="card"><h2>Fitness report 📊</h2><p class="note">Create a summary to copy into ChatGPT for feedback against your coach's targets.</p>
+<button onclick="makeReport()">Generate today's report</button><button class="alt" onclick="copyReport()">Copy report</button><div id="report"></div></section>
+<section class="card"><h2>Progress history</h2><button class="alt" onclick="showHistory()">Show saved days</button><button class="alt" onclick="exportData()">Export backup file</button><div id="history"></div></section>
+<footer>FitSync AI · Your progress, one day at a time ❤️</footer>
+<script>
+const $=id=>document.getElementById(id), day=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+let records={},targets={};
+try{records=JSON.parse(localStorage.getItem('fitsync_records')||'{}');targets=JSON.parse(localStorage.getItem('fitsync_targets')||'{}')}catch(e){}
+$('today').textContent=new Date().toDateString();
+function showToday(){const d=records[day()]||{};$('vSteps').textContent=d.steps||0;$('vHeart').textContent=d.heart?d.heart+' bpm':'—';$('vSleep').textContent=d.sleep?d.sleep+' h':'—';$('vCalories').textContent=d.calories?d.calories+' kcal':'—';$('vDistance').textContent=d.distance?d.distance+' km':'—';$('vWorkout').textContent=d.workout?d.workout+' · '+(d.duration||0)+' min':'—';['steps','heart','sleep','calories','distance','workout','duration'].forEach(k=>$(k).value=d[k]??'');['targetSteps','targetSleep','targetDuration'].forEach(k=>$(k).value=targets[k]??'')}
+function saveData(){const d={};['steps','heart','sleep','calories','distance','workout','duration'].forEach(k=>d[k]=$(k).value.trim());records[day()]=d;localStorage.setItem('fitsync_records',JSON.stringify(records));$('saveMessage').textContent='Saved on this phone ✓';showToday()}
+function saveTargets(){['targetSteps','targetSleep','targetDuration'].forEach(k=>targets[k]=$(k).value);localStorage.setItem('fitsync_targets',JSON.stringify(targets));alert('Coach targets saved!')}
+function makeReport(){const d=records[day()];if(!d){$('report').textContent='Save today’s data first.';return}const lines=['FITSYNC AI — DAILY FITNESS REPORT','Date: '+day(),'','Steps: '+(d.steps||'Not recorded'),'Average heart rate: '+(d.heart||'Not recorded')+' bpm','Sleep: '+(d.sleep||'Not recorded')+' hours','Calories: '+(d.calories||'Not recorded')+' kcal','Distance: '+(d.distance||'Not recorded')+' km','Workout: '+(d.workout||'Not recorded'),'Duration: '+(d.duration||0)+' minutes','','COACH TARGET COMPARISON:'];if(targets.targetSteps)lines.push('Steps: '+(d.steps||0)+' / '+targets.targetSteps);if(targets.targetSleep)lines.push('Sleep: '+(d.sleep||0)+' / '+targets.targetSleep+' hours');if(targets.targetDuration)lines.push('Workout: '+(d.duration||0)+' / '+targets.targetDuration+' minutes');lines.push('','Please assess my progress against these targets, explain what is going well and what I can improve. Do not diagnose medical conditions.');$('report').textContent=lines.join('\n')}
+async function copyReport(){const t=$('report').textContent;if(!t){alert('Generate a report first.');return}try{await navigator.clipboard.writeText(t);alert('Copied! Paste it into ChatGPT.')}catch(e){alert('Please select and copy the report text manually.')}}
+function showHistory(){const keys=Object.keys(records).sort().reverse();$('history').innerHTML=keys.length?keys.map(k=>'<p>'+k+' · '+(records[k].steps||0)+' steps · '+(records[k].sleep||'—')+' h sleep</p>').join(''):'<p class="note">No saved records yet.</p>'}
+function exportData(){const blob=new Blob([JSON.stringify({records,targets},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fitsync-backup.json';a.click();URL.revokeObjectURL(url)}
+showToday();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
